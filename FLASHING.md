@@ -1,4 +1,4 @@
-# Flashing Guide: Stock Firmware → OpenIPC v1.0 (AK3918AV130 PTZ)
+# Flashing Guide: Stock Firmware → OpenIPC v1.0.1 (AK3918AV130 PTZ)
 
 This procedure replaces the vendor kernel, root filesystem and settings partition over a 3.3 V serial console using a microSD card. The vendor bootloader is never modified. Read every step before starting, and first check that your camera matches the board fingerprint in [README §3](README.md#3-is-my-camera-the-same-board).
 
@@ -55,7 +55,7 @@ You need a **serial terminal** (`115200 8N1`), a **SHA-256 / CRC32 checker** (Py
 
 ### Step 1 — Download and verify the release files
 
-Download `uImage.ak3918av130`, `rootfs.squashfs.ak3918av130` and `SHA256SUMS.txt` from the [v1.0 release](https://github.com/Fever-r/openipc-ak3918av130/releases/tag/v1.0) into one folder and verify them before touching the camera:
+Download `uImage.ak3918av130`, `rootfs.squashfs.ak3918av130` and `SHA256SUMS.txt` from the [v1.0.1 release](https://github.com/Fever-r/openipc-ak3918av130/releases/tag/v1.0.1) into one folder and verify them before touching the camera:
 
 ```sh
 # Linux
@@ -127,14 +127,14 @@ python3 -c "import zlib,sys,hashlib;d=open(sys.argv[1],'rb').read();print(len(d)
 
 Both files must be **`8388608` bytes**, have identical SHA-256 digests and match the `crc32` U-Boot printed. **Copy the backup to two safe places off the card**, and keep `backup_a.bin` on the card during flashing so the rollback is immediately available. **Never share your backup**: it holds your unit's own settings and device identity.
 
-### Step 5 — Stage the v1.0 files on the SD card
+### Step 5 — Stage the v1.0.1 files on the SD card
 
 Copy the two release binaries to the **root** of the FAT32 card under these exact names:
 
 | SD card file name | Release asset | Size (bytes) | Hex length | Expected CRC32 | Expected SHA-256 |
 |---|---|---|---|---|---|
-| `v1_uImage.bin` | `uImage.ak3918av130` | `1700832` | `0x19f3e0` | `efcb6e70` | `6ade95c28c24f1c51a86187b406aa0d7fe5334b55a048eb8f16bd7a2aeaa957a` |
-| `v1_rootfs.bin` | `rootfs.squashfs.ak3918av130` | `4263936` | `0x411000` | `feb89725` | `32850141d2e1c355968a4a3b1bd08dd2b57b53b49a8c650f06ac95d3bef06876` |
+| `v101_uImage.bin` | `uImage.ak3918av130` | `1700576` | `0x19f2e0` | `de4be7ed` | `e254eebd4a707e38190b9c7ccdb0bd3d85f2b7aa77a9f6f49bd988fa342bf6ef` |
+| `v101_rootfs.bin` | `rootfs.squashfs.ak3918av130` | `4263936` | `0x411000` | `19a76587` | `2db6b048897fe27a6c0eb0f1f997e9377a30be0983c990ec529169a5c1885bb3` |
 
 Check the card root before unmounting:
 
@@ -144,8 +144,8 @@ Check the card root before unmounting:
 Verify both files directly on the mounted card, then unmount/eject cleanly:
 
 ```sh
-python3 -c "import zlib,sys,hashlib;d=open(sys.argv[1],'rb').read();print(len(d),hex(len(d)),'%08x'%zlib.crc32(d),hashlib.sha256(d).hexdigest())" /path/to/sd/v1_uImage.bin
-python3 -c "import zlib,sys,hashlib;d=open(sys.argv[1],'rb').read();print(len(d),hex(len(d)),'%08x'%zlib.crc32(d),hashlib.sha256(d).hexdigest())" /path/to/sd/v1_rootfs.bin
+python3 -c "import zlib,sys,hashlib;d=open(sys.argv[1],'rb').read();print(len(d),hex(len(d)),'%08x'%zlib.crc32(d),hashlib.sha256(d).hexdigest())" /path/to/sd/v101_uImage.bin
+python3 -c "import zlib,sys,hashlib;d=open(sys.argv[1],'rb').read();print(len(d),hex(len(d)),'%08x'%zlib.crc32(d),hashlib.sha256(d).hexdigest())" /path/to/sd/v101_rootfs.bin
 ```
 
 **Check:** length, hex length, CRC32 and SHA-256 of both files on the card match the table exactly.
@@ -157,13 +157,13 @@ Insert the card while the camera is powered off, power on and catch the `=>` pro
 The flash is untouched until the first `sf update`. Run **one line at a time** and stop on any mismatch:
 
 ```text
-fatload mmc 0:1 0x80008000 v1_uImage.bin
-crc32 0x80008000 0x19f3e0
+fatload mmc 0:1 0x80008000 v101_uImage.bin
+crc32 0x80008000 0x19f2e0
 sf probe 0
-sf update 0x80008000 0x50000 0x19f3e0
-sf read 0x82000000 0x50000 0x19f3e0
-crc32 0x82000000 0x19f3e0
-fatload mmc 0:1 0x80500000 v1_rootfs.bin
+sf update 0x80008000 0x50000 0x19f2e0
+sf read 0x82000000 0x50000 0x19f2e0
+crc32 0x82000000 0x19f2e0
+fatload mmc 0:1 0x80500000 v101_rootfs.bin
 crc32 0x80500000 0x411000
 sf update 0x80500000 0x250000 0x411000
 sf read 0x82000000 0x250000 0x411000
@@ -175,10 +175,10 @@ crc32 0x82000000 0xb0000
 
 **Check (every item must pass before the next write):**
 
-* The kernel `fatload` reads **`1700832` bytes**; both kernel `crc32` lines print **`efcb6e70`**.
+* The kernel `fatload` reads **`1700576` bytes**; both kernel `crc32` lines print **`de4be7ed`**.
 * `sf probe 0` reports the 8 MiB SPI NOR.
-* The rootfs `fatload` reads **`4263936` bytes**; both rootfs `crc32` lines print **`feb89725`**.
-* Each `sf update` reports written + skipped equal to the file size (`1700832`, then `4263936`), and every `sf read` prints `Read: OK`.
+* The rootfs `fatload` reads **`4263936` bytes**; both rootfs `crc32` lines print **`19a76587`**.
+* Each `sf update` reports written + skipped equal to the file size (`1700576`, then `4263936`), and every `sf read` prints `Read: OK`.
 * **Settings erase (mandatory when coming from the stock firmware; run only after both readbacks pass):** `sf erase 0x750000 0xb0000` prints **`SF: 720896 bytes @ 0x750000 Erased: OK`**, and the final `crc32` prints **`0cf480d7`** (all `0xFF`, blank). This stops OpenIPC from adopting the vendor settings filesystem that starts at `0x7A0000`.
 
 *If any check fails after the first `sf update`, **do not boot**. Stay at `=>` and go straight to Step 8 (rollback to stock).*
@@ -201,7 +201,7 @@ run boot_normal
 4. After **your own setup page** confirms submission and asks you to tap, give the camera's **reset button a short press (under 3 seconds)**. Do not tap on the chime alone: the tap confirms whichever request is pending.
 5. Wait for the camera to join your home Wi-Fi. The same root password unlocks the web panel (`http://<camera-ip>/`), SSH (`root@<camera-ip>`), the serial console, RTSP (`rtsp://<camera-ip>:554/` and `/sub`) and ONVIF (`http://<camera-ip>:8000/onvif/device_service`). Before claim, the web listener serves setup, not the normal panel; RTSP and ONVIF stay off. SSH starts but refuses an empty password.
 
-**Check:** you can open the web panel or play `rtsp://<camera-ip>:554/` with credentials entered in your client, and `cat /etc/os-release` over SSH or serial shows `VERSION=-g214672c91` and `BOARD_NAME="AK3918AV130 PTZ"`.
+**Check:** you can open the web panel or play `rtsp://<camera-ip>:554/` with credentials entered in your client, and `cat /etc/os-release` over SSH or serial shows `VERSION=-g214672c91`, `BOARD_NAME="AK3918AV130 PTZ"`, and `BUILD_ID=local-av130-hotfix-untested`.
 
 If you change root's password with `passwd` over SSH or serial, run `/usr/sbin/openipc-claim --sync-onvif` interactively as root. Enter the new password at the prompt, not on the command line, then check ONVIF again with the new credential.
 
@@ -214,7 +214,7 @@ If you change root's password with `passwd` over SSH or serial, run `/usr/sbin/o
 | **5 s to under 7 s** | Factory + network reset (clears the password and Wi-Fi; the next boot returns to `AV130-Setup-XXXX`) |
 | **After the falling cancellation chime (around 7 s)** | Release to cancel; do not release right at 7 s |
 
-**v1.0 correction:** An 8-second hold does not reset the camera, despite the Wi-Fi panel's advice. To reset, release after the rising reset chime and before the falling cancellation chime. To cancel, keep holding until the falling cancellation chime, then release.
+**v1.0-only warning (fixed in v1.0.1):** In v1.0, an 8-second hold does not reset the camera, despite the Wi-Fi panel's advice. To reset, release after the rising reset chime and before the falling cancellation chime. To cancel, keep holding until the falling cancellation chime, then release.
 
 ### Step 8 — Rollback to stock (emergency restore)
 

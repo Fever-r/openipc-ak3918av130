@@ -1,6 +1,6 @@
 # Upgrade an AV130 camera from v1.0 to v1.0.1
 
-**This writes flash.** It is for a camera matching the [board fingerprint](README.md#3-is-my-camera-the-same-board) and already running this project's **v1.0** firmware. Do not use it on stock firmware or another OpenIPC image. First-flash users should follow the [v1.0 flashing guide](FLASHING.md) first. v1.0.1 was verified by OTA on one SC4336-equipped WS03, not by a fresh flash.
+**This writes flash.** This OTA guide is for a camera matching the [board fingerprint](README.md#3-is-my-camera-the-same-board) and already running this project's **v1.0** firmware. Do not use it on stock firmware or another OpenIPC image. New installs from stock firmware should flash **v1.0.1 directly** using [FLASHING.md](FLASHING.md). v1.0.1 was verified by OTA on one SC4336-equipped WS03.
 
 Before starting, have your own verified 8 MiB stock backup in two places off the camera, keep the verified v1.0 image pair available, and have a 3.3 V UART recovery path. Use stable power and a trusted LAN. Do not power-cycle while the updater is running. Do not wipe settings or run `saveenv`.
 

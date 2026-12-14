@@ -4,7 +4,7 @@ Local-only, cloud-free OpenIPC firmware for the **Anyka AK3918AV130 PTZ** refere
 
 > **Check your board fingerprint before flashing:** budget IP cameras frequently change internals without changing the retail model name.
 
-[v1.0.1 Hotfix (Latest)](https://github.com/Fever-r/openipc-ak3918av130/releases/tag/v1.0.1) · [v1.0 First-Flash Release](https://github.com/Fever-r/openipc-ak3918av130/releases/tag/v1.0) · [Flashing Guide](FLASHING.md) · [OTA Upgrade Guide](UPGRADING-v1.0.1.md) · [Report an Issue](https://github.com/Fever-r/openipc-ak3918av130/issues)
+[v1.0.1 Release (Latest)](https://github.com/Fever-r/openipc-ak3918av130/releases/tag/v1.0.1) · [v1.0 Release](https://github.com/Fever-r/openipc-ak3918av130/releases/tag/v1.0) · [Flashing Guide](FLASHING.md) · [OTA Upgrade Guide](UPGRADING-v1.0.1.md) · [Report an Issue](https://github.com/Fever-r/openipc-ak3918av130/issues)
 
 ---
 
@@ -17,7 +17,7 @@ Local-only, cloud-free OpenIPC firmware for the **Anyka AK3918AV130 PTZ** refere
 - **Phone-friendly first-boot setup:** Broadcasts `AV130-Setup-XXXX` with captive portal setup and a physical reset-button tap to confirm ownership before services open.
 - **Built-in OTA (`sysupgrade`):** Once flashed, future updates—or your own custom builds—can be installed over Wi-Fi without opening the camera.
 
-**Current releases:** Start from stock with [**v1.0**](https://github.com/Fever-r/openipc-ak3918av130/releases/tag/v1.0), then apply the [**v1.0.1 hotfix**](https://github.com/Fever-r/openipc-ak3918av130/releases/tag/v1.0.1) (fixes the 7-second reset cancel boundary, Wi-Fi lease/outage recovery, derived Wi-Fi key storage, and SD recorder stop safety). In `/etc/os-release`, both versions report `VERSION=-g214672c91` and `BOARD_NAME="AK3918AV130 PTZ"` (`BOARD_ID=ws03` stays unchanged for upgrade compatibility); v1.0.1 is identified by `BUILD_ID=local-av130-hotfix-untested` or its release checksums.
+**Current releases:** **v1.0.1 is a full standalone release:** flash [**v1.0.1**](https://github.com/Fever-r/openipc-ak3918av130/releases/tag/v1.0.1) directly from stock firmware using [FLASHING.md](FLASHING.md), or upgrade an existing v1.0 camera over Wi-Fi using [UPGRADING-v1.0.1.md](UPGRADING-v1.0.1.md) (v1.0.1 fixes the 7-second reset cancel boundary, Wi-Fi lease/outage recovery, derived Wi-Fi key storage, and SD recorder stop safety). In `/etc/os-release`, both versions report `VERSION=-g214672c91` and `BOARD_NAME="AK3918AV130 PTZ"` (`BOARD_ID=ws03` stays unchanged for upgrade compatibility); v1.0.1 is identified by `BUILD_ID=local-av130-hotfix-untested` or its release checksums.
 
 ---
 
