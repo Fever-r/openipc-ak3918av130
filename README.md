@@ -200,3 +200,13 @@ make BOARD=ak3918av130_ws03_lite
 ## 9. Credits and licences
 
 The streamer builds on FluxAlchemist's `ak_rtsp`. The open userland is MIT-licensed and the two board sensor drivers are GPL-2.0. The firmware also uses prebuilt Anyka kernel modules from OpenIPC's AV130 package and SDK-derived ISP tuning files; it is not entirely open source. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), [LICENSE](LICENSE), and [LICENSE.webui](LICENSE.webui). Notices are also installed at `/usr/share/licenses/` on the camera.
+
+### Acknowledgements
+
+This port stands on earlier reverse-engineering work by others. Thank you to:
+
+- **[FluxAlchemist](https://github.com/FluxAlchemist/LSC_AK3918AV130_cam_custom_firmware)** — the open `ak_rtsp` streamer that drives the Anyka video drivers directly, which our streamer builds on, and the warning to write flash only from U-Boot, never from running Linux.
+- **[berobloom](https://github.com/berobloom/LSC-1080p-Anyka-Decloud)** — the flashing lesson this guide's write rule comes from: use `sf update` rather than a large `sf erase` + `sf write`, and always `sf read` the range back right before checking its `crc32`.
+- **The Thingino community, including aguaviva** ([discussion #1387](https://github.com/themactep/thingino-firmware/discussions/1387), [#1386](https://github.com/themactep/thingino-firmware/discussions/1386)) — the GP5 teardown, flash dump and vendor U-Boot console path on this board family.
+- **dimerr and the [OpenIPC](https://github.com/OpenIPC/firmware) maintainers** — OpenIPC's initial AK3918AV130 target and the AV130 kernel and module packages this image builds on.
+- **[roleoroleo](https://github.com/roleoroleo/onvif_simple_server)** — `onvif_simple_server`, the ONVIF and WS-Discovery service.
