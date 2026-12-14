@@ -51,6 +51,8 @@ Any other sensor: the boot log prints `unsupported image sensor '<name>' ... sup
 
 ## 5. First flash
 
+**Full step-by-step guide (tools per OS, UART wiring, backup, flash, first boot, rollback, troubleshooting): [FLASHING.md](FLASHING.md).**
+
 This procedure is destructive. Read it all first.
 
 Prerequisites: a 3.3 V USB-serial adapter on the board's UART, a FAT32 microSD card, a PC.
