@@ -185,6 +185,8 @@ crc32 0x82000000 0xb0000
 
 ### Step 7 — First boot, setup and the reset button
 
+**Use a trusted or isolated LAN. Do not port-forward the camera.** During setup the hotspot is open and both the root password and Wi-Fi credentials travel over unencrypted HTTP. Set up in a physically controlled location. After setup the web panel, RTSP and ONVIF still use unencrypted transports.
+
 Boot into OpenIPC:
 
 ```text
@@ -196,39 +198,53 @@ run boot_normal
 1. **Wait about 30–45 seconds.** The serial console shows the sensor driver loading (`sensor_sc3336` or `sensor_sc4336`) and then `openipc-ak3918av130 login:`.
 2. On your phone, join the open Wi-Fi hotspot **`AV130-Setup-XXXX`** (`XXXX` = last 4 hex digits of the camera's MAC address).
 3. The phone should open the sign-in sheet by itself (or browse to `http://192.168.4.1/`). Set your **root password**, choose your **home Wi-Fi network**, and submit.
-4. When the camera chimes and the page asks for it, give the camera's **reset button a short press (under 3 seconds)** to confirm ownership.
-5. Wait for the camera to join your home Wi-Fi. The root password now unlocks the web panel (`http://<camera-ip>/`), SSH (`root@<camera-ip>`), the serial console, RTSP (`rtsp://<camera-ip>:554/` and `/sub`) and ONVIF (`http://<camera-ip>:8000/onvif/device_service`). Until the camera is claimed, all of these stay closed.
+4. After **your own setup page** confirms submission and asks you to tap, give the camera's **reset button a short press (under 3 seconds)**. Do not tap on the chime alone: the tap confirms whichever request is pending.
+5. Wait for the camera to join your home Wi-Fi. The same root password unlocks the web panel (`http://<camera-ip>/`), SSH (`root@<camera-ip>`), the serial console, RTSP (`rtsp://<camera-ip>:554/` and `/sub`) and ONVIF (`http://<camera-ip>:8000/onvif/device_service`). Before claim, the web listener serves setup, not the normal panel; RTSP and ONVIF stay off. SSH starts but refuses an empty password.
 
-**Check:** you can open the web panel or play `rtsp://root:<password>@<camera-ip>:554/`, and `cat /etc/os-release` over SSH or serial shows `VERSION=-g214672c91` and `BOARD_NAME="AK3918AV130 PTZ"`.
+**Check:** you can open the web panel or play `rtsp://<camera-ip>:554/` with credentials entered in your client, and `cat /etc/os-release` over SSH or serial shows `VERSION=-g214672c91` and `BOARD_NAME="AK3918AV130 PTZ"`.
+
+If you change root's password with `passwd` over SSH or serial, run `/usr/sbin/openipc-claim --sync-onvif` interactively as root. Enter the new password at the prompt, not on the command line, then check ONVIF again with the new credential.
 
 #### Reset button reference
 
 | Hold time | Action |
 |---|---|
-| **Short press (under 3 s)** | Confirms a pending setup claim after the chime |
-| **3–5 s** | Reboots the camera, keeping saved Wi-Fi and settings |
-| **5–7 s** | Factory + network reset (clears the password and Wi-Fi; the next boot returns to `AV130-Setup-XXXX`) |
-| **7 s or more** | Cancels (no action) |
+| **Short press (under 3 s)** | Confirms a pending setup claim when your own page asks |
+| **3 s to under 5 s** | Reboots the camera, keeping saved Wi-Fi and settings |
+| **5 s to under 7 s** | Factory + network reset (clears the password and Wi-Fi; the next boot returns to `AV130-Setup-XXXX`) |
+| **After the falling cancellation chime (around 7 s)** | Release to cancel; do not release right at 7 s |
 
+**v1.0 correction:** An 8-second hold does not reset the camera, despite the Wi-Fi panel's advice. To reset, release after the rising reset chime and before the falling cancellation chime. To cancel, keep holding until the falling cancellation chime, then release.
 
 ### Step 8 — Rollback to stock (emergency restore)
 
 Restores `0x50000–0x7FFFFF` (vendor kernel, root filesystem, app and your original settings) from `backup_a.bin` without touching U-Boot or the stock DTB. *(Designed and checked offline; not yet run on a camera.)*
 
+**Before writing:** use this camera's own verified backup from Step 4. On the PC, check it is exactly 8,388,608 bytes, match its SHA-256 to your verified backup, and compute the CRC32 of the restore range:
+
+```sh
+python3 -c "import zlib,sys;d=open(sys.argv[1],'rb').read();print('%08x'%zlib.crc32(d[0x50000:0x800000]))" backup_a.bin
+```
+
+At the U-Boot prompt, run the pre-write checks one at a time:
+
 ```text
 fatload mmc 0:1 0x80008000 backup_a.bin
 crc32 0x80008000 0x800000
 sf probe 0
+```
+
+**Stop before writing unless all three pass:** `fatload` reports exactly **8,388,608 bytes** loaded, the CRC32 matches the **full-backup** value from Step 4, and `sf probe` reports the expected **8 MiB SPI NOR** with **4 KiB erase sectors**.
+
+Only then, write and read back one command at a time:
+
+```text
 sf update 0x80058000 0x50000 0x7b0000
 sf read 0x80808000 0x50000 0x7b0000
 crc32 0x80808000 0x7b0000
 ```
 
-**Check:** the first `crc32` matches the full-backup CRC32 you wrote down in Step 4, and the last `crc32` matches the `0x50000–0x7FFFFF` slice of your backup, computed on the PC:
-
-```sh
-python3 -c "import zlib,sys;d=open(sys.argv[1],'rb').read();print('%08x'%zlib.crc32(d[0x50000:0x800000]))" backup_a.bin
-```
+**Check:** written plus skipped bytes equal **8,060,928**, `sf read` succeeds, and the final CRC32 matches the restore-range CRC calculated on the PC above. If any check fails, stay at the U-Boot prompt and do not boot.
 
 ---
 

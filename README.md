@@ -51,121 +51,9 @@ Any other sensor: the boot log prints `unsupported image sensor '<name>' ... sup
 
 ## 5. First flash
 
-**Full step-by-step guide (tools per OS, UART wiring, backup, flash, first boot, rollback, troubleshooting): [FLASHING.md](FLASHING.md).**
+**Use the [flashing guide](FLASHING.md) as the single procedure.** This is destructive: match the board fingerprint and verify two independent full-flash backups before the first write. The guide covers the card filenames, checks at each write, first boot, and the offline-checked rollback.
 
-This procedure is destructive. Read it all first.
-
-Prerequisites: a 3.3 V USB-serial adapter on the board's UART, a FAT32 microSD card, a PC.
-
-Rules that apply throughout:
-
-- Never write anything below 0x50000 (bootloader, its environment, device tree).
-- Never run `saveenv`.
-- Never put files named akv130Lall.bin, akv130Lsd.bin or akv130Lota.bin on the card. They trigger the vendor's own updater.
-
-Insert the FAT32 card before you power the camera on: on the units tested, U-Boot did not see a card inserted later (`mmc rescan` reported no card). Stop autoboot at the U-Boot `=>` prompt. Some units' vendor U-Boot asks for a password; this guide does not publish it.
-
-### 5a. Backup
-
-Make a double-read backup of the whole 8 MB flash with two independent reads, compare them on the camera, save twice to the card, re-load and re-compare, then check on the PC.
-
-```text
-sf probe 0
-sf read 0x80008000 0x0 0x800000
-sf read 0x80808000 0x0 0x800000
-crc32 0x80008000 0x800000
-crc32 0x80808000 0x800000
-cmp.b 0x80008000 0x80808000 0x800000
-fatwrite mmc 0:1 0x80008000 backup_a.bin 0x800000
-fatwrite mmc 0:1 0x80808000 backup_b.bin 0x800000
-fatload mmc 0:1 0x80008000 backup_a.bin
-fatload mmc 0:1 0x80808000 backup_b.bin
-crc32 0x80008000 0x800000
-crc32 0x80808000 0x800000
-cmp.b 0x80008000 0x80808000 0x800000
-```
-
-Both CRC32 values must be equal. Write the value down. The compare must report all 8388608 bytes identical.
-
-On the PC: both files must be 8388608 bytes, have identical SHA-256, and have CRC32 equal to the noted value. Keep two copies off the card. The backup holds your unit's own settings and identity. Never share it.
-
-### 5b. Release files on the card
-
-Copy the two flash files of the release to the root of the card under these names:
-
-| Card file | Release file | Bytes | Hex length | CRC32 | SHA-256 |
-|---|---|---:|---|---|---|
-| `rc1_flash_uImage.bin` | `uImage.ak3918av130` | 1700832 | `0x19f3e0` | `efcb6e70` | `6ade95c28c24f1c51a86187b406aa0d7fe5334b55a048eb8f16bd7a2aeaa957a` |
-| `rc1_flash_rootfs.bin` | `rootfs.squashfs.ak3918av130` | 4263936 | `0x411000` | `feb89725` | `32850141d2e1c355968a4a3b1bd08dd2b57b53b49a8c650f06ac95d3bef06876` |
-
-Check both on the PC before the card goes back into the camera:
-
-```text
-python3 -c "import zlib,sys,hashlib;d=open(sys.argv[1],'rb').read();print(len(d),hex(len(d)),'%08x'%zlib.crc32(d),hashlib.sha256(d).hexdigest())" rc1_flash_uImage.bin
-python3 -c "import zlib,sys,hashlib;d=open(sys.argv[1],'rb').read();print(len(d),hex(len(d)),'%08x'%zlib.crc32(d),hashlib.sha256(d).hexdigest())" rc1_flash_rootfs.bin
-```
-
-### 5c. Write and verify
-
-Stop at any mismatch. Flash is untouched until the first `sf update`.
-
-```text
-fatload mmc 0:1 0x80008000 rc1_flash_uImage.bin
-crc32 0x80008000 0x19f3e0
-sf probe 0
-sf update 0x80008000 0x50000 0x19f3e0
-sf read 0x82000000 0x50000 0x19f3e0
-crc32 0x82000000 0x19f3e0
-fatload mmc 0:1 0x80500000 rc1_flash_rootfs.bin
-crc32 0x80500000 0x411000
-sf update 0x80500000 0x250000 0x411000
-sf read 0x82000000 0x250000 0x411000
-crc32 0x82000000 0x411000
-sf erase 0x750000 0xb0000
-sf read 0x82000000 0x750000 0xb0000
-crc32 0x82000000 0xb0000
-```
-
-What each check must show:
-
-- `fatload` of the kernel reads 1700832 bytes; both kernel `crc32` lines print `efcb6e70`.
-- `sf probe 0` reports an 8 MiB SPI NOR.
-- Each `sf update` reports written plus skipped bytes equal to the file size (1700832, then 4263936).
-- `fatload` of the rootfs reads 4263936 bytes; both rootfs `crc32` lines print `feb89725`.
-- Every `sf read` says `Read: OK`.
-
-The erase is mandatory on a unit coming from the vendor firmware, and only after both readbacks match. Expect `SF: 720896 bytes @ 0x750000 Erased: OK`. The final CRC32 must be 0cf480d7, which means blank.
-
-If any check fails after the first `sf update`, do not boot. Stay at the `=>` prompt and run the rollback in 5e. The bootloader, its environment and the device tree are never written, so the rollback can be repeated.
-
-The new firmware keeps its settings in 0x750000-0x7fffff (rootfs_data). On a vendor unit that range still holds the vendor's settings filesystem, which the new firmware would otherwise adopt.
-
-Keep RAM buffers inside 0x80008000-0x83000000 and clear of 0x81f00000-0x82000000 (U-Boot stack).
-
-### 5d. First boot
-
-Run `run boot_normal` or power-cycle the camera. The camera raises a setup hotspot named `AV130-Setup-XXXX`, where XXXX is the last 4 hex digits of its MAC address. Join it from a phone, open the setup page, choose the root password and the home Wi-Fi, then tap the camera's button when the page asks for it. The same password is used for the web page, SSH, the serial console, RTSP and ONVIF. Until a password is set, the camera serves only the setup page: no RTSP, ONVIF or web panel.
-
-### 5e. Rollback to stock
-
-Rollback restores 0x50000-0x7fffff, including the vendor settings, from backup_a.bin. The bootloader is never written.
-
-This rollback sequence is designed and checked offline but has not yet been run on a camera.
-
-```text
-fatload mmc 0:1 0x80008000 backup_a.bin
-crc32 0x80008000 0x800000
-sf probe 0
-sf update 0x80058000 0x50000 0x7b0000
-sf read 0x80808000 0x50000 0x7b0000
-crc32 0x80808000 0x7b0000
-```
-
-The first CRC32 must equal your noted backup CRC. The last CRC32 must equal the CRC32 of bytes 0x50000-0x7fffff of your backup, computed on the PC:
-
-```text
-python3 -c "import zlib,sys;d=open(sys.argv[1],'rb').read();print('%08x'%zlib.crc32(d[0x50000:0x800000]))" backup_a.bin
-```
+**Trusted or isolated LAN only. Never port-forward the camera or expose it directly to the Internet.** The setup hotspot is open and sends the root password and home Wi-Fi credentials over HTTP. Set up in a physically controlled location. The tap confirms a pending request; it does not encrypt the setup traffic or authenticate the browser.
 
 ## 6. Upgrading an earlier build
 
@@ -177,11 +65,14 @@ For cameras already running this port, use OpenIPC's `sysupgrade` with local `--
 - Long network send stalls can interrupt video delivery. In the soak, a stall over two seconds recovered without a client reconnect; this is not a guarantee that arbitrarily long stalls will recover.
 - Upgraded units keep the old ONVIF manufacturer and model (`Yoton` / `WS03`) in their saved settings, even after a button factory reset. A fresh settings area uses `OpenIPC` / `AK3918AV130`. The hostname and network name stay `ws03-XXXX` by design, where `XXXX` is the last four hex digits of the MAC address.
 - Stock rollback has been checked offline, not on hardware.
+- The v1.0 Wi-Fi panel incorrectly says to hold reset for 8 seconds to reset settings. Follow the [reset button reference](FLASHING.md#reset-button-reference) instead.
 - The serial console presents a login prompt and uses the root password after setup. The setup portal hides both the current `AV130-Setup-XXXX` and older `WS03-Setup-XXXX` hotspot names from its Wi-Fi network list.
 
 ## 8. Source
 
-`openipc-ak3918av130-v1.0-source.tar.gz` is the tracked OpenIPC firmware tree at `214672c91e86ad34d6002aed430a4f5cb74cd057`. It contains the board profile, build configuration and recipes, kernel patches, open sensor drivers, streamer, web panel, setup tools and tests, as well as the prebuilt components already tracked in the firmware tree. It does not include Git history or a separate bundle of fetched dependencies, and is not a self-contained offline build kit. One change from that commit: a private LAN address in a test fixture (`general/package/ws03-userland/tests/test_claim_handover.py`) was replaced with the documentation address `192.0.2.221`; it is not used by the image. The prebuilt AV130 kernel modules under `general/package/anyka-osdrv-ak3918av130/` are OpenIPC's own package files, carried as in the upstream tree; see THIRD_PARTY_NOTICES.md for their status. The image's `legal-info` and source-offer references are answered by this archive plus the pinned upstream links below.
+`openipc-ak3918av130-v1.0-source.tar.gz` is the tracked OpenIPC firmware tree at `214672c91e86ad34d6002aed430a4f5cb74cd057`. It contains the board profile, build configuration and recipes, kernel patches, open sensor drivers, streamer, web panel, setup tools and tests, as well as the prebuilt components already tracked in the firmware tree. It does not include Git history or a separate bundle of fetched dependencies, and is not a self-contained offline build kit. One change from that commit: a private LAN address in a test fixture (`general/package/ws03-userland/tests/test_claim_handover.py`) was replaced with the documentation address `192.0.2.221`; it is not used by the image. The prebuilt AV130 kernel modules under `general/package/anyka-osdrv-ak3918av130/` are OpenIPC's own package files, carried as in the upstream tree.
+
+The v1.0 image's notices refer to a `legal-info/` bundle and `SOURCE_OFFER.md` that were not included in the original release. See the [source and licence notices](THIRD_PARTY_NOTICES.md#1-how-to-obtain-the-corresponding-source) for what is actually available. The package README in the archive also predates the later owner-reported GP5W auxiliary checks above.
 
 | Component | Pinned source |
 |---|---|

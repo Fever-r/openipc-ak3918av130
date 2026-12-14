@@ -7,9 +7,8 @@ legal and provenance audit, plus the six packages `legal-info` cannot see (they 
 source archive: `ws03-userland`, `anyka-osdrv-ak3918av130`, `initscripts`,
 `skeleton-init-common`, `skeleton-init-sysv`, `urandom-scripts`).
 
-This file is installed in the image at `/usr/share/licenses/THIRD_PARTY_NOTICES.md` and is
-attached to every GitHub Release. The licence **texts** sit next to it in
-`/usr/share/licenses/`.
+The v1.0 image includes an earlier copy of this notice and a `LICENSES.txt` index in
+`/usr/share/licenses/`. This page corrects the release-asset claims in those frozen files.
 
 If you believe a row here is wrong, that is a bug: please open an issue with the component
 name and what you observed.
@@ -18,18 +17,18 @@ name and what you observed.
 
 ## 1. How to obtain the corresponding source
 
-Every component below is built from source that is either in this project's public
-repository or fetched from the pinned upstream named in its row. The release assets include:
+The [original v1.0 release](https://github.com/Fever-r/openipc-ak3918av130/releases/tag/v1.0)
+includes the firmware source tree archive and its SHA-256. The archive includes the board
+configuration, recipes and local patches. It does not bundle all downloaded dependencies.
+The original assets do not contain the `legal-info/` bundle or `SOURCE_OFFER.md` promised by
+the files in the image. See [README §8](README.md#8-source) for the archive description and
+pinned upstream links. The prebuilt components described in §4 are not supplied as source.
 
-- `legal-info/manifest.csv` — the machine-generated package list;
-- `legal-info/buildroot.config` — the exact configuration;
-- `legal-info/licenses/` — the licence texts Buildroot collected;
-- `legal-info/sources/` — the source archives and the patches applied;
-- `SOURCE_OFFER.md` — a written offer, valid at least three years, with durable URLs and
-  hashes for anything too large to attach.
-
-GPL-2.0 and GPL-3.0 components are conveyed with their complete corresponding source, the
-scripts that control compilation, and the build configuration, as those licences require.
+The separately added `openipc-ak3918av130-v1.0-legal-info.tar.gz` contains the
+v1.0 Buildroot manifests, collected licences, source archives, patches and
+build configurations. Its separate `.sha256` file verifies the supplement
+without changing the original image or checksum assets. The bundle's
+`legal-info/SOURCE_ACCESS.md` explains the external toolchain and other limits.
 
 ---
 
@@ -59,7 +58,7 @@ scripts that control compilation, and the build configuration, as those licences
 | 20 | `metalang99` | v1.13.5 | MIT | hirrolot (2020–2025) | `https://github.com/hirrolot/metalang99` |
 | 21 | `ezxml` (inside the ONVIF tree) | bundled | MIT | Aaron Voisine (2004–2006) | inside the ONVIF package |
 | 22 | Buildroot `skeleton-init-common`, `skeleton-init-sysv`, `initscripts`, `urandom-scripts` | Buildroot 2024.02.10 | GPL-2.0-or-later | Buildroot contributors | `https://github.com/buildroot/buildroot` |
-| 23 | external toolchain (build-time only) | Anyka `toolchain.anyka-ak3918ev300.tgz` | not declared (`unknown`) — a documentation item, the toolchain is not in the image | mixed | an OpenIPC firmware release asset |
+| 23 | external toolchain | Anyka `toolchain.anyka-ak3918ev300.tgz` | Buildroot records `unknown`; the toolchain archive is not in the image, but it supplies runtime libraries | mixed | an OpenIPC firmware release asset |
 | 24 | `anyka-osdrv-ak3918av130` | no version; 18 prebuilt modules | **not open source — see §4** | Anyka | `https://github.com/OpenIPC/firmware` |
 
 ---
@@ -82,15 +81,15 @@ scripts that control compilation, and the build configuration, as those licences
 | the `libcurl` shared library | `libcurl-openipc` | curl |
 | `/lib/modules/.../sensor_sc4336.ko`, `sensor_sc3336.ko` | `ws03-userland` | GPL-2.0 |
 | `/lib/modules/.../atbm*.ko` | `atbm606x-openipc` | GPL-2.0 |
-| `/lib/modules/.../ak_*.ko`, `usbcore.ko`, `usb-common.ko`, `load_anyka` | `anyka-osdrv-ak3918av130` | **not open source — see §4** |
+| `/lib/modules/.../ak_*.ko` | `anyka-osdrv-ak3918av130` | **not open source — see §4** |
+| `/lib/modules/.../usbcore.ko`, `/lib/modules/.../usb-common.ko` | Linux USB stack | GPL-2.0 |
 | `/etc/sensor/isp_sc2331x_mipi_2lane_av130_tri_fsync.conf` | Anyka SDK mirror (data file) | **no licence — see §4** |
 | `/etc/sensor/isp_sc4336.conf` | `ws03-userland` (calibrated derivative of the SDK file, day subfile only) | **no licence — see §4.2** |
 | `/etc/sensor/isp_sc3336.conf` | `ws03-userland` (calibrated derivative of the SDK file, day subfile only) | **no licence — see §4.2** |
 | `/usr/share/licenses/*` | this release | notices for the above |
 
-`libnl` is LGPL-2.1-or-later and is linked into `wpa_supplicant`. Its source and the rebuild
-recipe ship with the release; replacing the shared library in a locally built image is
-supported and documented, and nothing in the published build prevents it.
+`libnl` is LGPL-2.1-or-later and is linked into `wpa_supplicant`. The build recipe identifies
+the upstream source for the shared library.
 
 ---
 
@@ -100,13 +99,13 @@ Stated plainly, because a notice file that hides this is worse than none.
 
 ### 4.1 `anyka-osdrv-ak3918av130` — 18 prebuilt kernel modules
 
-- Declared by its package as `PROPRIETARY`; **no source exists** for any of the 18 modules.
+- Declared by its package as `PROPRIETARY`; corresponding source for the 18 modules is not included.
 - Each module's `modinfo` reports `license: GPL` with author `anyka` or
   `Anyka Microelectronic`. That is a string compiled into the binary by whoever built it;
   it is not a licence grant from the copyright holder.
 - They originate in the public SDK mirror `Link-WQS/AnyCloud39AV130_SDK_V1.03`, which
-  reports **`license: null`**. They are not in this project's repository; they arrive from
-  the OpenIPC-hosted package inside a built image.
+  reports **`license: null`**. They are not in this docs repository, but the
+  firmware build tree includes them as prebuilt files in OpenIPC's Anyka package.
 
 We therefore do not claim these modules are GPL, and we do not claim the image as a whole is
 GPL-compliant. If you need a licence you can rely on, obtain written permission from Anyka
@@ -136,16 +135,10 @@ or the camera maker (Yoton, GNCC).
 
 ## 5. GPL-3.0 statement for the ONVIF servers
 
-`onvif_simple_server` and `wsd_simple_server` are GPL-3.0. The release therefore includes,
-and keeps available for at least three years:
-
-1. the corresponding source: the upstream tarball at the pinned commit, the three board
-   patches, the exact build commands, and the toolchain identification;
-2. the GPLv3 text, both in the release and in this directory inside the image;
-3. **installation information**: the serial RAM boot, the SD update path and `sysupgrade`,
-   as they work on the shipped bootloader, so a modified build can be installed. The
-   bootloader is not locked against modified firmware;
-4. no additional restrictions beyond GPLv3 itself.
+`onvif_simple_server` and `wsd_simple_server` are GPL-3.0. The firmware source archive
+contains the package recipe with the pinned upstream revision and the local patches.
+The GPLv3 text is in `/usr/share/licenses/GPL-3.0.txt` in the image. See the
+[flashing guide](FLASHING.md) and README upgrade section for how to install an image.
 
 The copyright notices and the no-warranty statement are shown in the web panel's
 **Licenses** section, which is the interactive interface GPLv3 §5(d) refers to.
@@ -164,8 +157,8 @@ The copyright notices and the no-warranty statement are shown in the web panel's
   choice we rely on is stated above.
 - **Zlib** and **curl**: their notice requirements are met by the texts in this directory;
   neither requires source disclosure.
-- **The full licence texts** for every item above are in `/usr/share/licenses/` as
-  `<component>.<licence>.txt`.
+- See `/usr/share/licenses/LICENSES.txt` for the index of licence files installed in the
+  image, and §2 above for upstream source and licence references.
 
 ---
 
