@@ -17,7 +17,7 @@ The tested Yoton WS03 and GNCC GP5W share the same reference board. The compared
 | Model | Fitted sensors | Results |
 |---|---|---|
 | Yoton WS03 (two units) | SC3336 (`0xCC41`) and SC4336 / SC3B2AQ (`0xDC42`) | Both upgraded in place and retained their settings. Both RTSP streams ran during the three-camera soak. The fully assembled, IR-equipped unit made one clean night-to-day switch at dawn and held day mode without flapping. |
-| GNCC GP5W (one unit) | SC3336 (`0xCC41`) | Fresh SPI-NOR flash and boot verified. The owner confirmed the setup hotspot and portal, Wi-Fi, live streaming, PTZ, two-way audio, ONVIF controls, and ONVIF device identity (`OpenIPC` / `AK3918AV130`, serial starting `AV130-`). Both RTSP streams ran during the soak. |
+| GNCC GP5W (one unit) | SC3336 (`0xCC41`) | Fresh SPI-NOR flash and boot verified. Passes the same functional and auxiliary checks as the WS03: setup hotspot and portal, Wi-Fi, live streaming, PTZ, two-way audio, IR-cut and IR LEDs, reset button, settings kept across reboots, ONVIF controls and ONVIF device identity (`OpenIPC` / `AK3918AV130`, serial starting `AV130-`). Both RTSP streams ran during the soak. |
 
 All three units ran v1.0 in a 12 h 15 min soak. The strict continuity checks did **not** pass: there were sub-stream timestamp gaps at day/night changes and encoder sequence gaps. The clean dawn switch on the IR-equipped WS03 did not exercise the retry rule because the first switch held. The other two units lacked an attached IR ring, so their dawn results are not representative of IR-lit twilight.
 
@@ -176,7 +176,7 @@ For cameras already running this port, use OpenIPC's `sysupgrade` with local `--
 - Each day/night switch can cause a short timestamp gap on the sub-stream (66–100 ms in the soak). Encoder sequence gaps were also logged.
 - Long network send stalls can interrupt video delivery. In the soak, a stall over two seconds recovered without a client reconnect; this is not a guarantee that arbitrarily long stalls will recover.
 - Upgraded units keep the old ONVIF manufacturer and model (`Yoton` / `WS03`) in their saved settings, even after a button factory reset. A fresh settings area uses `OpenIPC` / `AK3918AV130`. The hostname and network name stay `ws03-XXXX` by design, where `XXXX` is the last four hex digits of the MAC address.
-- GP5W IR-cut, IR LED, reset button and settings persistence across a reboot have not been checked on v1.0. Stock rollback has been checked offline, not on hardware.
+- Stock rollback has been checked offline, not on hardware.
 - The serial console presents a login prompt and uses the root password after setup. The setup portal hides both the current `AV130-Setup-XXXX` and older `WS03-Setup-XXXX` hotspot names from its Wi-Fi network list.
 
 ## 8. Source

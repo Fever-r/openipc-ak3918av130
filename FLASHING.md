@@ -210,7 +210,6 @@ run boot_normal
 | **5–7 s** | Factory + network reset (clears the password and Wi-Fi; the next boot returns to `AV130-Setup-XXXX`) |
 | **7 s or more** | Cancels (no action) |
 
-*The reset-button timings were verified on the Yoton WS03; they have not yet been checked on the GNCC GP5W.*
 
 ### Step 8 — Rollback to stock (emergency restore)
 
