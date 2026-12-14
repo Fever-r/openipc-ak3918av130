@@ -27,8 +27,16 @@ pinned upstream links. The prebuilt components described in §4 are not supplied
 The separately added `openipc-ak3918av130-v1.0-legal-info.tar.gz` contains the
 v1.0 Buildroot manifests, collected licences, source archives, patches and
 build configurations. Its separate `.sha256` file verifies the supplement
-without changing the original image or checksum assets. The bundle's
-`legal-info/SOURCE_ACCESS.md` explains the external toolchain and other limits.
+without changing the original image or checksum assets.
+
+For [v1.0.1](https://github.com/Fever-r/openipc-ak3918av130/releases/tag/v1.0.1),
+use `openipc-ak3918av130-v1.0.1-source.tar.gz` and
+`openipc-ak3918av130-v1.0.1-legal-info.tar.gz` from that release. The latter
+contains the matching Buildroot package manifests, collected licences,
+source downloads, patch series and build configs. See its
+`legal-info/SOURCE_ACCESS.md` for what is not in the bundle, including the
+external prebuilt toolchain archive. These materials do not establish that
+the prebuilt modules or tuning data can be redistributed under an open licence.
 
 ---
 

@@ -1,12 +1,14 @@
-# OpenIPC for Anyka AK3918AV130 PTZ cameras — v1.0
+# OpenIPC for Anyka AK3918AV130 PTZ cameras
 
 OpenIPC for the AK3918AV130 PTZ board family, verified on the Yoton WS03 and GNCC GP5W. It provides local RTSP and ONVIF streaming, a web control panel, Wi-Fi setup, PTZ and two-way audio. Check the board fingerprint below before installing: the model name alone is not enough.
 
-[Download v1.0](https://github.com/Fever-r/openipc-ak3918av130/releases/tag/v1.0) · [Report an issue](https://github.com/Fever-r/openipc-ak3918av130/issues)
+[v1.0.1 hotfix](https://github.com/Fever-r/openipc-ak3918av130/releases/tag/v1.0.1) · [v1.0 first-flash assets](https://github.com/Fever-r/openipc-ak3918av130/releases/tag/v1.0) · [Report an issue](https://github.com/Fever-r/openipc-ak3918av130/issues)
 
 ## 1. Release identity
 
-The firmware identifies itself in `/etc/os-release` as `VERSION=-g214672c91` and `BOARD_NAME="AK3918AV130 PTZ"`. The internal `BOARD_ID=ws03` is unchanged for upgrade compatibility. After an unsuccessful move into day mode, a dawn retry now requires both colour and exposure evidence for three minutes.
+Both versions show `VERSION=-g214672c91` and `BOARD_NAME="AK3918AV130 PTZ"` in `/etc/os-release`. The v1.0.1 assets are the exact OTA-tested pair and show `BUILD_ID=local-av130-hotfix-untested`; use that field or the release checksums to distinguish them from v1.0. The internal `BOARD_ID=ws03` is unchanged for upgrade compatibility.
+
+v1.0.1 corrects reset timing and the 7-second cancel boundary, verifies a real DHCP lease when applying Wi-Fi changes, bounds outage reboots without opening the setup hotspot, stores a derived Wi-Fi key instead of mirroring the original passphrase, and prevents the SD recorder from stopping an unrelated process when its old PID is reused.
 
 ## 2. Findings
 
@@ -20,6 +22,10 @@ The tested Yoton WS03 and GNCC GP5W share the same reference board. The compared
 | GNCC GP5W (one unit) | SC3336 (`0xCC41`) | Fresh SPI-NOR flash and boot verified. Passes the same functional and auxiliary checks as the WS03: setup hotspot and portal, Wi-Fi, live streaming, PTZ, two-way audio, IR-cut and IR LEDs, reset button, settings kept across reboots, ONVIF controls and ONVIF device identity (`OpenIPC` / `AK3918AV130`, serial starting `AV130-`). Both RTSP streams ran during the soak. |
 
 All three units ran v1.0 in a 12 h 15 min soak. The strict continuity checks did **not** pass: there were sub-stream timestamp gaps at day/night changes and encoder sequence gaps. The clean dawn switch on the IR-equipped WS03 did not exercise the retry rule because the first switch held. The other two units lacked an attached IR ring, so their dawn results are not representative of IR-lit twilight.
+
+### Verified on v1.0.1
+
+An in-place upgrade from v1.0 on one SC4336-equipped WS03 passed the boot and overlay checks and streamed on both RTSP paths. Twenty-two host suites passed. Fresh flashing, GP5W operation, physical reset timing and forced network-loss recovery on v1.0.1 have not been verified on hardware.
 
 ## 3. Is my camera the same board?
 
@@ -51,13 +57,13 @@ Any other sensor: the boot log prints `unsupported image sensor '<name>' ... sup
 
 ## 5. First flash
 
-**Use the [flashing guide](FLASHING.md) as the single procedure.** This is destructive: match the board fingerprint and verify two independent full-flash backups before the first write. The guide covers the card filenames, checks at each write, first boot, and the offline-checked rollback.
+**From stock, use the [v1.0 flashing guide](FLASHING.md) and the v1.0 files, not v1.0.1.** This is destructive: match the board fingerprint and verify two independent full-flash backups before the first write. Once v1.0 works reliably, use the separate v1.0.1 upgrade guide below.
 
 **Trusted or isolated LAN only. Never port-forward the camera or expose it directly to the Internet.** The setup hotspot is open and sends the root password and home Wi-Fi credentials over HTTP. Set up in a physically controlled location. The tap confirms a pending request; it does not encrypt the setup traffic or authenticate the browser.
 
 ## 6. Upgrading an earlier build
 
-For cameras already running this port, use OpenIPC's `sysupgrade` with local `--kernel=` and `--rootfs=` files. Both WS03 test units upgraded to v1.0 this way. Do not erase the settings area for an in-place upgrade. The internal `ws03-*` names, `/etc/ws03.conf`, board ID and build platform string are unchanged.
+For a matching camera already running v1.0, use the [v1.0.1 OTA guide](UPGRADING-v1.0.1.md) and the matching release files. Do not erase the settings area for an in-place upgrade. The internal `ws03-*` names, `/etc/ws03.conf`, board ID and build platform string are unchanged.
 
 ## 7. Known limitations
 
@@ -66,6 +72,7 @@ For cameras already running this port, use OpenIPC's `sysupgrade` with local `--
 - Upgraded units keep the old ONVIF manufacturer and model (`Yoton` / `WS03`) in their saved settings, even after a button factory reset. A fresh settings area uses `OpenIPC` / `AK3918AV130`. The hostname and network name stay `ws03-XXXX` by design, where `XXXX` is the last four hex digits of the MAC address.
 - Stock rollback has been checked offline, not on hardware.
 - The v1.0 Wi-Fi panel incorrectly says to hold reset for 8 seconds to reset settings. Follow the [reset button reference](FLASHING.md#reset-button-reference) instead.
+- PTZ Home behaviour is unchanged in v1.0.1. Without a saved home position, an ONVIF Home request performs a full calibration sweep before attempting to center.
 - The serial console presents a login prompt and uses the root password after setup. The setup portal hides both the current `AV130-Setup-XXXX` and older `WS03-Setup-XXXX` hotspot names from its Wi-Fi network list.
 
 ## 8. Source
@@ -73,6 +80,8 @@ For cameras already running this port, use OpenIPC's `sysupgrade` with local `--
 `openipc-ak3918av130-v1.0-source.tar.gz` is the tracked OpenIPC firmware tree at `214672c91e86ad34d6002aed430a4f5cb74cd057`. It contains the board profile, build configuration and recipes, kernel patches, open sensor drivers, streamer, web panel, setup tools and tests, as well as the prebuilt components already tracked in the firmware tree. It does not include Git history or a separate bundle of fetched dependencies, and is not a self-contained offline build kit. One change from that commit: a private LAN address in a test fixture (`general/package/ws03-userland/tests/test_claim_handover.py`) was replaced with the documentation address `192.0.2.221`; it is not used by the image. The prebuilt AV130 kernel modules under `general/package/anyka-osdrv-ak3918av130/` are OpenIPC's own package files, carried as in the upstream tree.
 
 The v1.0 image's notices refer to a `legal-info/` bundle and `SOURCE_OFFER.md` that were not included in the original release. See the [source and licence notices](THIRD_PARTY_NOTICES.md#1-how-to-obtain-the-corresponding-source) for what is actually available. The package README in the archive also predates the later owner-reported GP5W auxiliary checks above.
+
+For v1.0.1, use `openipc-ak3918av130-v1.0.1-source.tar.gz` and `openipc-ak3918av130-v1.0.1-legal-info.tar.gz` from the release and check them with its `SHA256SUMS.txt`. The source archive contains the local hotfix tree based on `214672c91e86ad34d6002aed430a4f5cb74cd057`, without private Git history. Test-only fixture identifiers and paths were normalized before archiving; they do not change the firmware. The legal archive contains package sources, manifests, patches and configs, with external inputs and limitations described inside. See the [v1.0.1 build notes](BUILD-v1.0.1.md).
 
 | Component | Pinned source |
 |---|---|
