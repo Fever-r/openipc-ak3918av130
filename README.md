@@ -23,10 +23,10 @@ Local-only, cloud-free OpenIPC firmware for the **Anyka AK3918AV130 PTZ** refere
 
 ## 2. Verified Hardware & Brick Risk
 
-| Model | Verified Sensors | Confirmed Functionality |
-|---|---|---|
-| **Yoton WS03** | SC3336 (`0xCC41`), SC4336 / SC3B2AQ (`0xDC42`) | Dual-stream RTSP, ONVIF, PTZ, two-way audio, IR-cut/IR LED day-night switching, web panel, reset button, in-place OTA upgrades (including v1.0 → v1.0.1). |
-| **GNCC GP5W** | SC3336 (`0xCC41`) | Fresh SPI-NOR flash & boot, `AV130-Setup-XXXX` hotspot & captive portal, Wi-Fi, dual-stream RTSP, PTZ, two-way audio, IR-cut/IR LEDs, reset button, reboot persistence, ONVIF controls & `OpenIPC / AK3918AV130` identity (`AV130-` serial). |
+| Model | Verified Sensors |
+|---|---|
+| **Yoton WS03** | SC3336 (`0xCC41`), SC4336 / SC3B2AQ (`0xDC42`) |
+| **GNCC GP5W** | SC3336 (`0xCC41`) |
 
 ### Brick Risk & Recovery
 
